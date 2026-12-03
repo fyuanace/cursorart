@@ -281,6 +281,17 @@ body.body--toolbar-hide .layout-tab-bar .item {
     padding-left: 0;
 }
 
+/* 标签滚动时，两端的短线留在可见区域边缘。 */
+#layouts .layout__center .layout-tab-bar:not(.layout-tab-bar--readonly):has(> .item:not(.item--readonly, .fn__none)) {
+    padding-inline: 0;
+    border-inline: 1px solid var(--b3-border-color);
+    border-image: linear-gradient(transparent 25%, var(--b3-border-color) 25% 75%, transparent 75%) 1;
+}
+
+#layouts .layout__center .layout-tab-bar:not(.layout-tab-bar--readonly):has(> .item:not(.item--readonly, .fn__none)) + .layout-tab-bar--readonly {
+    margin-inline-start: 0;
+}
+
 #layouts .layout__center .layout-tab-bar--readonly {
     flex: 1 1 auto;
     min-width: 71px;
@@ -344,15 +355,25 @@ html.starter-hide-tab-new.starter-hide-tab-more #layouts .layout__center .layout
     background-color: transparent;
     justify-content: flex-start;
     padding: 0 6px 0 8px;
-    width: 184px;
-    min-width: 184px;
+    width: max-content;
+    min-width: 0;
     max-width: 184px;
-    flex: 0 0 184px;
+    flex: 0 0 auto;
     min-height: var(--starter-topbar-height);
     height: var(--starter-topbar-height);
     max-height: var(--starter-topbar-height);
     line-height: var(--starter-topbar-height);
-    border-right: 1px solid var(--b3-border-color);
+}
+
+/* 相邻的未选中标签之间画短线，选中标签的边缘由底色区分。 */
+#layouts .layout__center .layout-tab-bar:not(.layout-tab-bar--readonly) >
+.item:not(.item--focus, .item--readonly, .fn__none):has(+ .item:not(.item--focus, .item--readonly, .fn__none))::after {
+    content: "";
+    position: absolute;
+    inset-block: 25%;
+    inset-inline-end: 0;
+    border-inline-end: 1px solid var(--b3-border-color);
+    pointer-events: none;
 }
 
 #layouts .layout__center .layout-tab-bar .item:not(.item--readonly) .item__text {
@@ -363,6 +384,7 @@ html.starter-hide-tab-new.starter-hide-tab-more #layouts .layout__center .layout
     text-align: left;
     text-overflow: ellipsis;
     white-space: nowrap;
+    mask-image: none;
 }
 
 #layouts .layout__center .layout-tab-bar .item:not(.item--readonly) .item__close {
@@ -578,8 +600,9 @@ body.body--toolbar-hide .layout__dockr:not(.layout--float) {
     overflow: hidden;
 }
 
-/* 永久藏起系统的锁定编辑；节点还在，收藏星仍插在它左侧 */
-#layouts .layout__center .protyle-breadcrumb > .block__icon[data-type="readonly"] {
+/* 隐藏系统的锁定编辑按钮，兼容面包屑操作按钮的两种结构 */
+#layouts .layout__center .protyle-breadcrumb > .block__icon[data-type="readonly"],
+#layouts .layout__center .protyle-breadcrumb > .protyle-breadcrumb__actions > .block__icon[data-type="readonly"] {
     display: none !important;
 }
 
@@ -1187,19 +1210,26 @@ body.body--toolbar-hide .layout__wnd--right .layout-tab-container {
  * CSS 读不到实时 devicePixelRatio，只能跟顶栏一样按 100/125/150/175/200/250/300% 分档。
  * 自定义缩放（如 110%）会落在相邻一档上，厚度接近 1 物理像素，但不是正好。
  */
-.layout__dockl + .layout__resize,
-.layout__center + .layout__resize {
-    width: var(--starter-device-px);
-    margin: 0;
+/* 命中区域向分隔线两侧延伸，负边距抵消占用的宽度。 */
+#layouts :is(.layout__dockl + .layout__resize--lr, .layout__resize--lr:has(+ .layout__dockr)) {
+    flex: 0 0 calc(10px + var(--starter-device-px));
+    width: calc(10px + var(--starter-device-px));
+    margin: 0 -5px;
 }
 
-/* 右侧分隔线压成 1 物理像素，避免拖拽条的 6px 宽度露出来 */
-.layout__center + .layout__resize.layout__resize--lr {
-    width: var(--starter-device-px) !important;
-    min-width: var(--starter-device-px);
-    max-width: var(--starter-device-px);
-    flex: 0 0 var(--starter-device-px);
-    margin: 0 !important;
+#layouts :is(.layout__dockl + .layout__resize--lr, .layout__resize--lr:has(+ .layout__dockr))::after {
+    left: 50%;
+    transform: translateX(-50%);
+    pointer-events: none;
+}
+
+#layouts :is(.layout__dockl + .layout__resize--lr, .layout__resize--lr:has(+ .layout__dockr)):hover::after {
+    width: 2px;
+    background-color: var(--b3-theme-primary);
+}
+
+body.body--toolbar-hide #layouts :is(.layout__dockl + .layout__resize--lr, .layout__resize--lr:has(+ .layout__dockr)) {
+    clip-path: inset(var(--starter-topbar-height) 0 0);
 }
 
 .layout:not(.layout__center) > .layout__resize {
